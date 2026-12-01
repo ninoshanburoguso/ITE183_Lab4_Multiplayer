@@ -1,0 +1,11 @@
+{
+  "name": "ite183-lab4-multiplayer",
+  "version": "1.0.0",
+  "description": "In-Browser Graphics and Multiplayer Loop using Bonezegei Scripting Language",
+  "scripts": {
+    "start": "bonezegei app.bzg"
+  },
+  "dependencies": {
+    "http": "*"
+  }
+}

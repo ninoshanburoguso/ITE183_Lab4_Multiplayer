@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multiplayer Canvas Arena</title>
+  <style>
+    :root {
+      --bg-canvas: #efebe9;
+      --bg-card: #faf7f5;
+      --espresso-900: #2c1d18;
+      --espresso-800: #3e2723;
+      --espresso-700: #5d4037;
+      --latte-500: #8d6e63;
+      --latte-300: #bcaaa4;
+      --latte-200: #d7ccc8;
+      --latte-100: #efeae6;
+      --gold: #f2cc8f;
+      --ruby: #ff6b6b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: var(--espresso-900);
+      background:
+        radial-gradient(circle at top left, #f7f3f0 0%, transparent 45%),
+        var(--bg-canvas);
+      padding: 1.15rem;
+    }
+
+    .shell {
+      max-width: 75rem;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--espresso-800), var(--espresso-700));
+      color: #fffdf9;
+      padding: 0.85rem 1.35rem;
+      border-radius: 0.9rem;
+      border-bottom: 3px solid var(--latte-500);
+      box-shadow: 0 8px 22px rgba(44, 29, 24, 0.10);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
+    }
+
+    .sub {
+      margin: 0.1rem 0 0;
+      font-size: 0.76rem;
+      color: var(--latte-200);
+    }
+
+    .hud-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .pill {
+      padding: 0.32rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(255, 253, 249, 0.14);
+      border: 1px solid rgba(255, 253, 249, 0.24);
+    }
+
+    .pill.ready {
+      background: rgba(129, 178, 154, 0.26);
+      border-color: rgba(129, 178, 154, 0.55);
+      color: #e9f7ef;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 18.5rem;
+      gap: 1rem;
+      margin-top: 1rem;
+      align-items: start;
+    }
+
+    .arena-card, .sidebar-card {
+      background: var(--bg-card);
+      border: 1px solid var(--latte-200);
+      border-radius: 0.95rem;
+      padding: 1rem;
+      box-shadow: 0 2px 10px rgba(44, 29, 24, 0.05);
+    }
+
+    .sidebar-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #1a120f;
+      border: 2px solid var(--espresso-800);
+      border-radius: 0.7rem;
+      box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .toolbar {
+      margin-top: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .join-form {
+      display: flex;
+      gap: 0.45rem;
+    }
+
+    input {
+      padding: 0.52rem 0.75rem;
+      border: 1px solid var(--latte-300);
+      border-radius: 0.55rem;
+      font: inherit;
+      font-size: 0.88rem;
+      background: #ffffff;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--espresso-700);
+    }
+
+    button {
+      padding: 0.52rem 0.95rem;
+      border: 0;
+      border-radius: 0.55rem;
+      background: var(--espresso-700);
+      color: #fffdf9;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--espresso-800); }
+
+    .controls-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      font-size: 0.8rem;
+      color: #6d5850;
+    }
+
+    kbd {
+      padding: 0.12rem 0.38rem;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: #ffffff;
+      border: 1px solid var(--latte-300);
+      border-bottom-width: 2px;
+      border-radius: 0.3rem;
+      color: var(--espresso-900);
+    }
+
+    .sidebar-card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 0.96rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .legend-dots {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #6d5850;
+    }
+
+    #scoreboard {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.48rem;
+    }
+
+    #scoreboard li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0.7rem;
+      background: #ffffff;
+      border: 1px solid var(--latte-200);
+      border-radius: 0.55rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    #scoreboard li.leader {
+      border-color: #d9a75c;
+      background: #fffdf7;
+    }
+
+    .player-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-width: 0;
+    }
+
+    .swatch {
+      width: 0.75rem;
+      height: 0.75rem;
+      border-radius: 50%;
+      flex: none;
+    }
+
+    .streak-tag {
+      font-size: 0.7rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 999px;
+      background: #fbeae8;
+      color: #b42318;
+      font-weight: 700;
+    }
+
+    #event-feed {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+      max-height: 12.5rem;
+      overflow-y: auto;
+      font-size: 0.8rem;
+    }
+
+    #event-feed li {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.38rem 0.55rem;
+      background: #ffffff;
+      border: 1px solid var(--latte-100);
+      border-radius: 0.45rem;
+      color: #4e3b34;
+    }
+
+    @media (max-width: 860px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Multiplayer Canvas Arena</h1>
+        <p class="sub">60 FPS HTML5 Canvas &bull; WebSocket Snapshot Sync &bull; Collision &amp; Dash Physics</p>
+      </div>
+      <div class="hud-pills">
+        <span class="pill ready" id="dash-status">Dash: Ready</span>
+        <span class="pill" id="conn-status">Disconnected</span>
+        <span class="pill" id="fps-counter">0 FPS</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="arena-card">
+        <canvas id="arena" width="800" height="500"></canvas>
+        <div class="toolbar">
+          <form class="join-form" id="name-form">
+            <input id="player-name" maxlength="20" placeholder="Enter nickname">
+            <button type="submit">Set Name</button>
+          </form>
+          <div class="controls-legend">
+            <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</span>
+            <span><kbd>Space</kbd> Dash</span>
+            <span>Gold <strong>+1</strong> &bull; Ruby Relic <strong>+3</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <div class="sidebar-stack">
+        <aside class="sidebar-card">
+          <h2>
+            <span>Live Scoreboard</span>
+            <span class="legend-dots">3+ Streak = +1 Bonus</span>
+          </h2>
+          <ul id="scoreboard"></ul>
+        </aside>
+
+        <aside class="sidebar-card">
+          <h2>Arena Feed</h2>
+          <ul id="event-feed"></ul>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("arena");
+    const ctx = canvas.getContext("2d");
+    const connStatus = document.getElementById("conn-status");
+    const dashStatus = document.getElementById("dash-status");
+    const fpsCounter = document.getElementById("fps-counter");
+    const scoreboard = document.getElementById("scoreboard");
+    const eventFeed = document.getElementById("event-feed");
+    const nameInput = document.getElementById("player-name");
+
+    const PLAYER_RADIUS = 18;
+    const DASH_DURATION = 0.15;
+    const DASH_COOLDOWN = 1.8;
+
+    const keys = {};
+    const remotePlayers = new Map();
+    let obstacles = [
+      { x: 170, y: 115, w: 90, h: 50 },
+      { x: 170, y: 335, w: 90, h: 50 },
+      { x: 540, y: 115, w: 90, h: 50 },
+      { x: 540, y: 335, w: 90, h: 50 },
+      { x: 382, y: 95, w: 36, h: 60 },
+      { x: 382, y: 345, w: 36, h: 60 }
+    ];
+
+    // Visual effects pools
+    const particles = [];
+    const shockwaves = [];
+    const floatingTexts = [];
+    const afterimages = [];
+    let shakeTime = 0;
+    let shakeIntensity = 0;
+
+    let socket = null;
+    let myId = null;
+    let leaderId = null;
+
+    const localPlayer = {
+      x: 400,
+      y: 250,
+      angle: 0,
+      color: "#e07a5f",
+      name: "You",
+      score: 0,
+      streak: 0,
+      dashTimer: 0,
+      dashCooldown: 0,
+      dashDirX: 1,
+      dashDirY: 0,
+      trailAccum: 0
+    };
+
+    const orb = { x: 400, y: 250, type: 0, pulse: 0 };
+
+    function triggerShake(duration, intensity) {
+      shakeTime = Math.max(shakeTime, duration);
+      shakeIntensity = Math.max(shakeIntensity, intensity);
+    }
+
+    function pushFeed(text, color = "#8d6e63") {
+      const li = document.createElement("li");
+      const dot = document.createElement("span");
+      dot.className = "swatch";
+      dot.style.background = color;
+      const span = document.createElement("span");
+      span.textContent = text;
+      li.append(dot, span);
+      eventFeed.prepend(li);
+      while (eventFeed.children.length > 7) {
+        eventFeed.lastChild.remove();
+      }
+    }
+
+    function spawnPickupBurst(x, y, orbType, playerColor) {
+      const isSuper = orbType === 1;
+      const primary = isSuper ? "#ff6b6b" : "#f2cc8f";
+      const count = isSuper ? 34 : 22;
+
+      shockwaves.push({
+        x,
+        y,
+        radius: 10,
+        maxRadius: isSuper ? 85 : 58,
+        alpha: 0.9,
+        color: primary
+      });
+
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const speed = (isSuper ? 120 : 85) + Math.random() * 170;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: (isSuper ? 3.5 : 2.5) + Math.random() * 3,
+          life: 0.45 + Math.random() * 0.35,
+          maxLife: 0.8,
+          color: i % 3 === 0 ? playerColor : primary
+        });
+      }
+    }
+
+    function spawnDashEffect(x, y, angle, color) {
+      shockwaves.push({
+        x,
+        y,
+        radius: 14,
+        maxRadius: 46,
+        alpha: 0.65,
+        color
+      });
+      for (let i = 0; i < 12; i++) {
+        const spread = angle + Math.PI + (Math.random() - 0.5) * 1.1;
+        const speed = 60 + Math.random() * 120;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(spread) * speed,
+          vy: Math.sin(spread) * speed,
+          size: 2.2 + Math.random() * 2.2,
+          life: 0.3 + Math.random() * 0.2,
+          maxLife: 0.5,
+          color: "#fffdf9"
+        });
+      }
+    }
+
+    function spawnFloatingText(x, y, text, color) {
+      floatingTexts.push({
+        x,
+        y: y - 14,
+        text,
+        color,
+        life: 1.05,
+        maxLife: 1.05
+      });
+    }
+
+    function activateDash() {
+      if (myId === null || localPlayer.dashCooldown > 0 || localPlayer.dashTimer > 0) return;
+
+      let vx = 0;
+      let vy = 0;
+      if (keys["w"] || keys["arrowup"]) vy -= 1;
+      if (keys["s"] || keys["arrowdown"]) vy += 1;
+      if (keys["a"] || keys["arrowleft"]) vx -= 1;
+      if (keys["d"] || keys["arrowright"]) vx += 1;
+
+      if (vx !== 0 || vy !== 0) {
+        const len = Math.hypot(vx, vy);
+        localPlayer.dashDirX = vx / len;
+        localPlayer.dashDirY = vy / len;
+        localPlayer.angle = Math.atan2(localPlayer.dashDirY, localPlayer.dashDirX);
+      } else {
+        localPlayer.dashDirX = Math.cos(localPlayer.angle);
+        localPlayer.dashDirY = Math.sin(localPlayer.angle);
+      }
+
+      localPlayer.dashTimer = DASH_DURATION;
+      localPlayer.dashCooldown = DASH_COOLDOWN;
+      triggerShake(0.11, 3.5);
+      spawnDashEffect(localPlayer.x, localPlayer.y, localPlayer.angle, localPlayer.color);
+
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({
+          kind: "dash",
+          x: Math.round(localPlayer.x),
+          y: Math.round(localPlayer.y),
+          angle: Number(localPlayer.angle.toFixed(2))
+        }));
+      }
+    }
+
+    window.addEventListener("keydown", e => {
+      if (document.activeElement === nameInput) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        activateDash();
+        return;
+      }
+      keys[e.key.toLowerCase()] = true;
+    });
+
+    window.addEventListener("keyup", e => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    function connect() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      socket = new WebSocket(`${proto}//${location.host}/game`);
+
+      socket.onopen = () => {
+        connStatus.textContent = "Connected";
+        connStatus.classList.add("ready");
+      };
+
+      socket.onclose = () => {
+        connStatus.textContent = "Disconnected";
+        connStatus.classList.remove("ready");
+        setTimeout(connect, 2000);
+      };
+
+      socket.onmessage = event => {
+        const msg = JSON.parse(event.data);
+        if (msg.kind === "welcome") {
+          myId = msg.id;
+          localPlayer.x = msg.x;
+          localPlayer.y = msg.y;
+          localPlayer.color = msg.color;
+          localPlayer.name = `Player ${msg.id + 1}`;
+          if (Array.isArray(msg.obstacles)) {
+            obstacles = msg.obstacles;
+          }
+          if (nameInput.value.trim()) {
+            socket.send(JSON.stringify({ kind: "join", name: nameInput.value.trim() }));
+          }
+        } else if (msg.kind === "feed") {
+          pushFeed(msg.text, msg.color);
+        } else if (msg.kind === "dash") {
+          if (msg.id !== myId) {
+            spawnDashEffect(msg.x, msg.y, msg.angle || 0, msg.color || "#fffdf9");
+            const rp = remotePlayers.get(msg.id);
+            if (rp) rp.dashGlow = 0.25;
+          }
+        } else if (msg.kind === "pickup") {
+          spawnPickupBurst(msg.x, msg.y, msg.orbType, msg.color);
+          const isSuper = msg.orbType === 1;
+          const label = msg.streak >= 3
+            ? `+${msg.points} (${msg.streak}x STREAK!)`
+            : isSuper ? `+${msg.points} RELIC!` : `+${msg.points}`;
+          spawnFloatingText(msg.x, msg.y, label, isSuper ? "#ff6b6b" : "#f2cc8f");
+
+          if (msg.id === myId) {
+            triggerShake(isSuper ? 0.2 : 0.09, isSuper ? 6 : 2.5);
+          }
+          const verb = isSuper ? "captured a Ruby Relic" : "collected an orb";
+          const streakNote = msg.streak >= 3 ? ` (${msg.streak}x streak!)` : "";
+          pushFeed(`${msg.name} ${verb} (+${msg.points})${streakNote}`, msg.color);
+        } else if (msg.kind === "snapshot") {
+          orb.x = msg.orb.x;
+          orb.y = msg.orb.y;
+          orb.type = msg.orb.type || 0;
+
+          const activeIds = new Set();
+          let topScore = 0;
+          let topPlayer = null;
+
+          for (const p of msg.players) {
+            activeIds.add(p.id);
+            if (p.score > topScore) {
+              topScore = p.score;
+              topPlayer = p.id;
+            }
+            if (p.id === myId) {
+              localPlayer.name = p.name;
+              localPlayer.color = p.color;
+              localPlayer.score = p.score;
+              localPlayer.streak = p.streak || 0;
+            } else {
+              const existing = remotePlayers.get(p.id);
+              if (existing) {
+                existing.targetX = p.x;
+                existing.targetY = p.y;
+                existing.angle = p.angle;
+                existing.name = p.name;
+                existing.color = p.color;
+                existing.score = p.score;
+                existing.streak = p.streak || 0;
+              } else {
+                remotePlayers.set(p.id, {
+                  id: p.id,
+                  x: p.x,
+                  y: p.y,
+                  targetX: p.x,
+                  targetY: p.y,
+                  angle: p.angle,
+                  name: p.name,
+                  color: p.color,
+                  score: p.score,
+                  streak: p.streak || 0,
+                  dashGlow: 0,
+                  trailAccum: 0
+                });
+              }
+            }
+          }
+          leaderId = topPlayer;
+          for (const id of [...remotePlayers.keys()]) {
+            if (!activeIds.has(id)) remotePlayers.delete(id);
+          }
+          renderScoreboard(msg.players);
+        }
+      };
+    }
+
+    function renderScoreboard(players) {
+      const sorted = [...players].sort((a, b) => b.score - a.score);
+      scoreboard.replaceChildren(...sorted.map((p, idx) => {
+        const li = document.createElement("li");
+        if (idx === 0 && p.score > 0) li.classList.add("leader");
+
+        const tag = document.createElement("span");
+        tag.className = "player-tag";
+
+        const swatch = document.createElement("span");
+        swatch.className = "swatch";
+        swatch.style.background = p.color;
+
+        const label = document.createElement("span");
+        const crown = (idx === 0 && p.score > 0) ? "👑 " : "";
+        label.textContent = p.id === myId ? `${crown}${p.name} (You)` : `${crown}${p.name}`;
+        tag.append(swatch, label);
+
+        if ((p.streak || 0) >= 3) {
+          const streakBadge = document.createElement("span");
+          streakBadge.className = "streak-tag";
+          streakBadge.textContent = `${p.streak}x`;
+          tag.append(streakBadge);
+        }
+
+        const pts = document.createElement("span");
+        pts.textContent = `${p.score} pts`;
+        li.append(tag, pts);
+        return li;
+      }));
+    }
+
+    document.getElementById("name-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const nick = nameInput.value.trim();
+      if (nick && socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ kind: "join", name: nick }));
+      }
+      nameInput.blur();
+    });
+
+    // 20 Hz network position sync
+    let lastSentX = 0;
+    let lastSentY = 0;
+    setInterval(() => {
+      if (!socket || socket.readyState !== WebSocket.OPEN || myId === null) return;
+      const rx = Math.round(localPlayer.x);
+      const ry = Math.round(localPlayer.y);
+      if (rx !== lastSentX || ry !== lastSentY) {
+        lastSentX = rx;
+        lastSentY = ry;
+        socket.send(JSON.stringify({
+          kind: "move",
+          x: rx,
+          y: ry,
+          angle: Number(localPlayer.angle.toFixed(2))
+        }));
+      }
+    }, 50);
+
+    function resolveCollisions(entity) {
+      // Arena walls
+      entity.x = Math.max(24, Math.min(776, entity.x));
+      entity.y = Math.max(24, Math.min(476, entity.y));
+
+      // Circle vs AABB sliding resolution against arena obstacles
+      for (const obs of obstacles) {
+        const closestX = Math.max(obs.x, Math.min(entity.x, obs.x + obs.w));
+        const closestY = Math.max(obs.y, Math.min(entity.y, obs.y + obs.h));
+        const dx = entity.x - closestX;
+        const dy = entity.y - closestY;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq < PLAYER_RADIUS * PLAYER_RADIUS) {
+          if (distSq > 0.0001) {
+            const dist = Math.sqrt(distSq);
+            const overlap = PLAYER_RADIUS - dist;
+            entity.x += (dx / dist) * overlap;
+            entity.y += (dy / dist) * overlap;
+          } else {
+            entity.y = obs.y - PLAYER_RADIUS;
+          }
+        }
+      }
+
+      // Soft bump separation against other players
+      for (const other of remotePlayers.values()) {
+        const dx = entity.x - other.x;
+        const dy = entity.y - other.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = PLAYER_RADIUS * 2;
+        if (dist > 0.1 && dist < minDist) {
+          const push = (minDist - dist) * 0.45;
+          entity.x += (dx / dist) * push;
+          entity.y += (dy / dist) * push;
+        }
+      }
+    }
+
+    function update(dt) {
+      // Update dash cooldown HUD
+      if (localPlayer.dashCooldown > 0) {
+        localPlayer.dashCooldown = Math.max(0, localPlayer.dashCooldown - dt);
+        dashStatus.textContent = `Dash: ${localPlayer.dashCooldown.toFixed(1)}s`;
+        dashStatus.classList.remove("ready");
+      } else {
+        dashStatus.textContent = "Dash: Ready";
+        dashStatus.classList.add("ready");
+      }
+
+      if (localPlayer.dashTimer > 0) {
+        localPlayer.dashTimer = Math.max(0, localPlayer.dashTimer - dt);
+        const dashSpeed = 680;
+        localPlayer.x += localPlayer.dashDirX * dashSpeed * dt;
+        localPlayer.y += localPlayer.dashDirY * dashSpeed * dt;
+
+        localPlayer.trailAccum += dt;
+        if (localPlayer.trailAccum >= 0.025) {
+          localPlayer.trailAccum = 0;
+          afterimages.push({
+            x: localPlayer.x,
+            y: localPlayer.y,
+            color: localPlayer.color,
+            alpha: 0.55
+          });
+        }
+      } else {
+        const speed = 240;
+        let vx = 0;
+        let vy = 0;
+        if (keys["w"] || keys["arrowup"]) vy -= 1;
+        if (keys["s"] || keys["arrowdown"]) vy += 1;
+        if (keys["a"] || keys["arrowleft"]) vx -= 1;
+        if (keys["d"] || keys["arrowright"]) vx += 1;
+
+        if (vx !== 0 || vy !== 0) {
+          const len = Math.hypot(vx, vy);
+          vx /= len;
+          vy /= len;
+          localPlayer.x += vx * speed * dt;
+          localPlayer.y += vy * speed * dt;
+          localPlayer.angle = Math.atan2(vy, vx);
+        }
+      }
+
+      resolveCollisions(localPlayer);
+
+      // Smooth interpolation for remote players
+      const blend = Math.min(1, dt * 15);
+      for (const p of remotePlayers.values()) {
+        p.x += (p.targetX - p.x) * blend;
+        p.y += (p.targetY - p.y) * blend;
+        if (p.dashGlow > 0) {
+          p.dashGlow = Math.max(0, p.dashGlow - dt);
+          p.trailAccum += dt;
+          if (p.trailAccum >= 0.03) {
+            p.trailAccum = 0;
+            afterimages.push({ x: p.x, y: p.y, color: p.color, alpha: 0.45 });
+          }
+        }
+      }
+
+      // Update particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vx *= 0.94;
+        pt.vy *= 0.94;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      // Update shockwaves
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.radius += (sw.maxRadius - sw.radius) * Math.min(1, dt * 11);
+        sw.alpha -= dt * 2.1;
+        if (sw.alpha <= 0) shockwaves.splice(i, 1);
+      }
+
+      // Update floating texts
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 34 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      // Update dash afterimages
+      for (let i = afterimages.length - 1; i >= 0; i--) {
+        const ai = afterimages[i];
+        ai.alpha -= dt * 2.4;
+        if (ai.alpha <= 0) afterimages.splice(i, 1);
+      }
+
+      if (shakeTime > 0) {
+        shakeTime = Math.max(0, shakeTime - dt);
+        if (shakeTime === 0) shakeIntensity = 0;
+      }
+
+      orb.pulse += dt * 4.5;
+    }
+
+    function drawObstacles() {
+      for (const obs of obstacles) {
+        // Drop shadow
+        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.beginPath();
+        ctx.roundRect(obs.x + 3, obs.y + 5, obs.w, obs.h, 8);
+        ctx.fill();
+
+        // Main stone/espresso block
+        const grad = ctx.createLinearGradient(obs.x, obs.y, obs.x, obs.y + obs.h);
+        grad.addColorStop(0, "#5d4037");
+        grad.addColorStop(1, "#3e2723");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 8);
+        ctx.fill();
+
+        // Highlight bevel border
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#8d6e63";
+        ctx.stroke();
+      }
+    }
+
+    function drawOrb() {
+      const isSuper = orb.type === 1;
+      const baseRadius = isSuper ? 14 : 11;
+      const radius = baseRadius + Math.sin(orb.pulse) * 2.4;
+      const mainColor = isSuper ? "#ff6b6b" : "#f2cc8f";
+
+      // Soft outer halo
+      const glow = ctx.createRadialGradient(orb.x, orb.y, 2, orb.x, orb.y, radius * 2.5);
+      glow.addColorStop(0, isSuper ? "rgba(255, 107, 107, 0.45)" : "rgba(242, 204, 143, 0.35)");
+      glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(orb.x, orb.y, radius * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Orbiting sparkles
+      for (let i = 0; i < (isSuper ? 3 : 2); i++) {
+        const ang = orb.pulse * 1.3 + (i * Math.PI * 2) / (isSuper ? 3 : 2);
+        const sx = orb.x + Math.cos(ang) * (radius + 7);
+        const sy = orb.y + Math.sin(ang) * (radius + 7);
+        ctx.fillStyle = "#fffdf9";
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (isSuper) {
+        // Rotating diamond relic
+        ctx.save();
+        ctx.translate(orb.x, orb.y);
+        ctx.rotate(orb.pulse * 0.45);
+        ctx.beginPath();
+        ctx.moveTo(0, -radius);
+        ctx.lineTo(radius, 0);
+        ctx.lineTo(0, radius);
+        ctx.lineTo(-radius, 0);
+        ctx.closePath();
+        ctx.fillStyle = mainColor;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#fffdf9";
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = mainColor;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#fffdf9";
+        ctx.stroke();
+      }
+    }
+
+    function drawCrown(cx, cy) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.beginPath();
+      ctx.moveTo(-8, 4);
+      ctx.lineTo(-9, -4);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(0, -6);
+      ctx.lineTo(4, 0);
+      ctx.lineTo(9, -4);
+      ctx.lineTo(8, 4);
+      ctx.closePath();
+      ctx.fillStyle = "#f2cc8f";
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "#2c1d18";
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPlayer(p, isLocal) {
+      // Streak aura
+      if ((p.streak || 0) >= 3) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, PLAYER_RADIUS + 8 + Math.sin(orb.pulse * 2) * 2, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255, 107, 107, 0.55)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Local dash cooldown ring
+      if (isLocal && localPlayer.dashCooldown > 0) {
+        const progress = 1 - localPlayer.dashCooldown / DASH_COOLDOWN;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, PLAYER_RADIUS + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+        ctx.strokeStyle = "#f2cc8f";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      // Avatar circle
+      ctx.beginPath();
+      ctx.arc(0, 0, PLAYER_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      ctx.lineWidth = isLocal ? 3 : 2;
+      ctx.strokeStyle = isLocal ? "#fffdf9" : "rgba(255,255,255,0.45)";
+      ctx.stroke();
+
+      // Heading pointer
+      ctx.rotate(p.angle || 0);
+      ctx.beginPath();
+      ctx.moveTo(22, 0);
+      ctx.lineTo(13, -5);
+      ctx.lineTo(13, 5);
+      ctx.closePath();
+      ctx.fillStyle = "#fffdf9";
+      ctx.fill();
+      ctx.restore();
+
+      // Nameplate
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fffdf9";
+      const displayName = isLocal ? `${p.name} (You)` : p.name;
+      ctx.fillText(displayName, p.x, p.y - 27);
+
+      // Crown for #1 leader
+      if (p.id === leaderId && (p.score || 0) > 0) {
+        drawCrown(p.x, p.y - 44);
+      }
+    }
+
+    function render() {
+      ctx.save();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (shakeTime > 0) {
+        const sx = (Math.random() - 0.5) * 2 * shakeIntensity;
+        const sy = (Math.random() - 0.5) * 2 * shakeIntensity;
+        ctx.translate(sx, sy);
+      }
+
+      // Arena grid
+      ctx.strokeStyle = "rgba(215, 204, 200, 0.07)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= canvas.width; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= canvas.height; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      drawObstacles();
+
+      // Dash afterimages
+      for (const ai of afterimages) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ai.alpha);
+        ctx.beginPath();
+        ctx.arc(ai.x, ai.y, PLAYER_RADIUS - 2, 0, Math.PI * 2);
+        ctx.fillStyle = ai.color;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Shockwaves
+      for (const sw of shockwaves) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawOrb();
+
+      for (const p of remotePlayers.values()) {
+        drawPlayer(p, false);
+      }
+      if (myId !== null) {
+        localPlayer.id = myId;
+        drawPlayer(localPlayer, true);
+      }
+
+      // Particles
+      for (const pt of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Floating score popups
+      for (const ft of floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = "700 14px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#1a120f";
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    let frameCount = 0;
+    let fpsTimer = lastTime;
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      update(dt);
+      render();
+
+      frameCount++;
+      if (now - fpsTimer >= 1000) {
+        fpsCounter.textContent = `${frameCount} FPS`;
+        frameCount = 0;
+        fpsTimer = now;
+      }
+      requestAnimationFrame(loop);
+    }
+
+    connect();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
